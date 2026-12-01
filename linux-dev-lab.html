@@ -1,0 +1,27 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Linux・検知開発実習</title><style>body{background:#0b1220;color:#eef3ff;font:16px/1.65 system-ui;margin:0}main{max-width:760px;margin:auto;padding:16px}section{background:#142238;padding:16px;border-radius:12px;margin:12px 0}a{color:#9ac8ff}pre,textarea{white-space:pre-wrap;overflow-wrap:anywhere;background:#080e17;color:#a5f0bb;padding:12px;border-radius:8px;font:14px/1.6 monospace}textarea{width:100%;box-sizing:border-box;min-height:130px;font-size:16px}button,input{font:inherit;background:#203650;color:white;border:1px solid #59718b;border-radius:8px;padding:12px;margin:4px}summary{cursor:pointer;padding:8px}label{display:block}</style></head><body><main><a href="./index.html">← ホーム</a><h1>Linux・検知開発実習</h1><p>スマホで予習し、PCの自分のLinux環境で同じ演習を行う。架空のログのみ使用します。</p><section><h2>01 ログを読む（PC実習）</h2><p>自分の練習用Linuxのホームに専用フォルダーを作ります。既存ファイルは上書きしません。各行を順番に入力してください。</p><pre>mkdir -p ~/sq-training
+cd ~/sq-training
+pwd
+ls</pre><button data-copy="setup">コピー</button><p>次のコマンドで新規ファイルを作ります。既存の auth.log がある場合は上書きせず停止します。</p><pre id="make"> ( set -C; printf '%s\n' '09:01 Accepted password from 192.0.2.10' '09:02 Failed password from 203.0.113.25' '09:03 Failed password from 203.0.113.25' '09:04 Failed password from 203.0.113.25' > auth.log )</pre><button data-copy="make">コピー</button><p>課題：失敗したログインだけを探し、件数を数えてください。</p><details><summary>答え・実行結果</summary><pre id="read">cat auth.log
+grep 'Failed password' auth.log
+grep -c 'Failed password' auth.log</pre><button data-copy="read">コピー</button><p>最後のコマンドの結果は 3。grep -c は一致する行数を数えます。認証失敗だけで攻撃成功とは判断できません。</p></details></section><section><h2>02 検知条件を設計する（ブラウザ演習）</h2><p>同じIPからの失敗回数を集計し、指定回数以上なら警告する簡易ルールです。時間幅はまだ扱いません。以下の記録を編集して結果を確かめられます。</p><label for="logs">練習ログ</label><textarea id="logs" spellcheck="false">09:01 Accepted password from 192.0.2.10
+09:02 Failed password from 203.0.113.25
+09:03 Failed password from 203.0.113.25
+09:04 Failed password from 203.0.113.25
+09:05 Failed password from 198.51.100.10</textarea><label>警告する失敗回数 <input type="number" id="threshold" min="1" max="100" value="3"></label><button id="detect">検知を実行</button><pre id="output" aria-live="polite">実行前</pre><p>課題：しきい値を1・3・5に変更し、警告数の違いを観察する。正常な操作でも失敗する場合があります。</p><details><summary>模範結果・考え方</summary><p>初期ログでは1回で2IP、3回で1IP、5回で0IPが警告対象。しきい値を下げると警告が増えますが、真の攻撃かは追加調査が必要です。</p></details></section><section><h2>03 Pythonで同じ検知を作る（PC実習）</h2><p>次のコードを detect.py として練習フォルダーに保存し、python3 detect.py と入力します。Pythonの実行はPCで行います。</p><pre id="python">from collections import Counter
+import re
+
+counts = Counter()
+with open("auth.log", encoding="utf-8") as f:
+    for line in f:
+        m = re.search(r"Failed password from (\S+)", line)
+        if m:
+            counts[m.group(1)] += 1
+
+for ip, count in counts.items():
+    if count >= 3:
+        print(f"ALERT {ip}: {count}")</pre><button data-copy="python">コードをコピー</button><details><summary>期待結果と次の課題</summary><pre>ALERT 203.0.113.25: 3</pre><p>3を2や4に変更して再実行。次は5分以内の失敗回数を集計する仕組み、正常ログと異常ログでの評価へ進みます。これは入門コードであり、実運用の検知システムではありません。</p></details></section><p id="status" role="status"></p></main><script>
+const $=id=>document.getElementById(id);
+const setup='mkdir -p ~/sq-training\ncd ~/sq-training\npwd\nls';
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy==='setup'?setup:$(b.dataset.copy).textContent);$('status').textContent='コピーしました。'}catch{$('status').textContent='コピーできません。コードを長押しして選択してください。'}});
+$('detect').onclick=()=>{const n=Number($('threshold').value);if(!Number.isInteger(n)||n<1||n>100){$('output').textContent='1〜100の整数を入力してください。';return}const counts=new Map();for(const line of $('logs').value.split(/\r?\n/)){const m=line.match(/Failed password from (\S+)/);if(m)counts.set(m[1],(counts.get(m[1])||0)+1)}const hits=[...counts].filter(([ip,c])=>c>=n);$('output').textContent=[...counts].map(([ip,c])=>ip+' : '+c+'件'+(c>=n?' ｜ ALERT':'')).join('\n')+'\n警告対象 '+hits.length+' IP';};
+</script></body></html>
