@@ -1,0 +1,356 @@
+[
+  {
+    "id": "login-01",
+    "title": "不審な管理者ログイン",
+    "brief": "新人のあなたに、管理者のログイン警報が届きました。許可された架空のログを調査し、先輩に報告してください。",
+    "questions": [
+      {
+        "id": "login-01-01",
+        "stage": "警報を受け取る",
+        "screen": "10:00 ALERT: unusual admin authentication",
+        "prompt": "最初に何を確認しますか？",
+        "options": [
+          "警報の時刻・対象・根拠",
+          "すべての端末を停止",
+          "犯人の名前を推定",
+          "警報を削除"
+        ],
+        "correct": 0,
+        "why": "対象と時刻を把握し、関連する記録を探します。",
+        "next": "認証ログを調べることになった。",
+        "phase": 0
+      },
+      {
+        "id": "login-01-02",
+        "stage": "作業場所を確認",
+        "screen": "analyst@lab:~$",
+        "prompt": "現在の作業場所を確かめるコマンドは？",
+        "options": [
+          "cat",
+          "pwd",
+          "grep",
+          "whoami"
+        ],
+        "correct": 1,
+        "why": "pwdは現在の作業フォルダーを表示します。",
+        "next": "練習用の記録がある /var/log に移動した想定です。",
+        "phase": 1,
+        "command": "pwd",
+        "output": "/home/analyst"
+      },
+      {
+        "id": "login-01-03",
+        "stage": "記録を探す",
+        "screen": "analyst@lab:/var/log$ ls\nauth.log  access.log  system.log",
+        "prompt": "ログインの成否を調べるために最初に読むのは？",
+        "options": [
+          "access.log",
+          "system.log",
+          "auth.log",
+          "すべて削除"
+        ],
+        "correct": 2,
+        "why": "この模擬環境ではauth.logに認証記録があります。実環境ではOSや設定によって保存場所が異なります。",
+        "next": "auth.logの内容を表示する。",
+        "phase": 1
+      },
+      {
+        "id": "login-01-04",
+        "stage": "認証ログを読む",
+        "screen": "analyst@lab:/var/log$",
+        "prompt": "内容を表示するコマンドは？",
+        "options": [
+          "ls auth.log",
+          "cd auth.log",
+          "pwd auth.log",
+          "cat auth.log"
+        ],
+        "correct": 3,
+        "why": "catはファイルの内容を表示します。長い記録にはlessやgrepも便利です。",
+        "next": "09:57 Failed、09:58 Failed、09:59 Accepted が見つかった。",
+        "phase": 1,
+        "command": "cat auth.log",
+        "output": "09:55 Accepted password for employee from 192.0.2.10\n09:57 Failed password for admin from 203.0.113.25\n09:58 Failed password for admin from 203.0.113.25\n09:59 Accepted password for admin from 203.0.113.25"
+      },
+      {
+        "id": "login-01-05",
+        "stage": "認証失敗を絞り込む",
+        "screen": "09:55 Accepted password for employee from 192.0.2.10\n09:57 Failed password for admin from 203.0.113.25\n09:58 Failed password for admin from 203.0.113.25\n09:59 Accepted password for admin from 203.0.113.25",
+        "prompt": "失敗行だけを表示するには？",
+        "options": [
+          "grep 'Failed password' auth.log",
+          "grep 'Accepted' auth.log",
+          "ls -l auth.log",
+          "whoami"
+        ],
+        "correct": 0,
+        "why": "grepは指定した文字列に一致する行を検索します。",
+        "next": "同じIPから失敗が2回あった。",
+        "phase": 1,
+        "command": "grep 'Failed password' auth.log",
+        "output": "09:57 Failed password for admin from 203.0.113.25\n09:58 Failed password for admin from 203.0.113.25"
+      },
+      {
+        "id": "login-01-06",
+        "stage": "成功記録を照合",
+        "screen": "09:57 Failed password for admin from 203.0.113.25\n09:58 Failed password for admin from 203.0.113.25\n09:59 Accepted password for admin from 203.0.113.25",
+        "prompt": "この記録で確認できる事実は？",
+        "options": [
+          "犯人の国籍が判明した",
+          "同じ観測IP・アカウントで失敗後に成功した",
+          "データが流出した",
+          "サーバーが停止した"
+        ],
+        "correct": 1,
+        "why": "認証の記録は観測事実です。操作者本人や侵害の全容は未確認です。",
+        "next": "管理者本人に作業予定を確認する。",
+        "phase": 2
+      },
+      {
+        "id": "login-01-07",
+        "stage": "本人確認",
+        "screen": "管理者：09:59の認証は自分の操作ではない。承認された保守作業もない。",
+        "prompt": "警報の扱いは？",
+        "options": [
+          "通常作業として終了",
+          "失敗回数が少ないので無視",
+          "侵害の疑いとして優先調査・対応",
+          "個人の氏名を公表"
+        ],
+        "correct": 2,
+        "why": "本人否認の認証成功は重大な疑いです。権限のある担当者へ連絡し、迅速な初動を取ります。",
+        "next": "同じ通信元のWebアクセス記録も確認する。",
+        "phase": 3
+      },
+      {
+        "id": "login-01-08",
+        "stage": "HTTPの結果を読む",
+        "screen": "10:00 203.0.113.25 GET /old 404\n10:01 203.0.113.25 GET /index 200",
+        "prompt": "HTTPの記録から何が言える？",
+        "options": [
+          "404なので攻撃は絶対にない",
+          "200なので侵入成功",
+          "ファイル流出が確定",
+          "404は対象を見つけられない等の応答、200は要求成功。侵害は別途判断"
+        ],
+        "correct": 3,
+        "why": "RFC 9110では404は対象の現在の表現を見つけられない、または存在を開示しない場合。200は要求成功を示します。",
+        "next": "認証・Web記録を保存し、担当者に引き継ぐ。",
+        "phase": 3
+      },
+      {
+        "id": "login-01-09",
+        "stage": "初動対応",
+        "screen": "対象セッション：S42 / active\n証拠：認証ログ・Webログ・本人申告",
+        "prompt": "適切な対応は？",
+        "options": [
+          "対象接続の停止を担当者に依頼し、証拠を保全する",
+          "原本ログを編集する",
+          "全端末を無条件に初期化する",
+          "何も記録しない"
+        ],
+        "correct": 0,
+        "why": "被害拡大防止と証拠保全を並行して考えます。状況によって隔離を優先することもあります。",
+        "next": "最終報告をまとめる。",
+        "phase": 4
+      },
+      {
+        "id": "login-01-10",
+        "stage": "事実と推測を区別",
+        "screen": "観測元：203.0.113.25\n対象：admin\n本人否認あり\n被害範囲：未確認",
+        "prompt": "報告の最も適切な内容は？",
+        "options": [
+          "攻撃者本人まで特定した",
+          "不審な認証成功を確認。操作者・被害範囲は未確定",
+          "被害は一切ない",
+          "すべてのファイルが流出した"
+        ],
+        "correct": 1,
+        "why": "観測した事実と推測を分け、追加調査につながる報告を作ります。",
+        "next": "自分の言葉で3項目の報告を作成する。",
+        "phase": 5
+      }
+    ],
+    "report": {
+      "facts": "203.0.113.25からadminへの認証失敗2回と成功1回を確認。本人は操作を否認した。",
+      "unknown": "操作者本人、認証情報の入手経緯、被害範囲、情報流出の有無。",
+      "action": "権限のある担当者へ連絡し、不審セッションの停止と証拠保全、関連記録の追加調査を行う。"
+    }
+  },
+  {
+    "id": "web-02",
+    "title": "Webサーバーの404増加",
+    "brief": "Web監視から404増加の警報。ログの検索とHTTPの意味を組み合わせ、誤警報か追加調査が必要か考えます。",
+    "questions": [
+      {
+        "id": "web-02-01",
+        "stage": "警報の確認",
+        "screen": "10:00 ALERT: 404 count above baseline",
+        "prompt": "まず何を確認する？",
+        "options": [
+          "攻撃者名を決める",
+          "監視対象・期間・通常時の件数",
+          "サーバーを削除",
+          "404を無視"
+        ],
+        "correct": 1,
+        "why": "通常時との比較と対象範囲が必要です。",
+        "next": "アクセス記録を読む。",
+        "phase": 0
+      },
+      {
+        "id": "web-02-02",
+        "stage": "記録の表示",
+        "screen": "$ ls\naccess.log auth.log",
+        "prompt": "Webの要求を記録したファイルを読む操作は？",
+        "options": [
+          "cat auth.log",
+          "pwd",
+          "cat access.log",
+          "cd access.log"
+        ],
+        "correct": 2,
+        "why": "この練習ではaccess.logがWeb要求の記録です。",
+        "next": "同じIPの要求が続いている。",
+        "phase": 1,
+        "command": "cat access.log",
+        "output": "10:01 203.0.113.25 GET /old 404\n10:02 192.0.2.10 GET / 200\n10:03 203.0.113.25 GET /test 404\n10:04 203.0.113.25 GET /index 200\n10:05 198.51.100.20 GET /admin 403"
+      },
+      {
+        "id": "web-02-03",
+        "stage": "通信元を検索",
+        "screen": "10:01 203.0.113.25 GET /old 404\n10:02 192.0.2.10 GET / 200\n10:03 203.0.113.25 GET /test 404",
+        "prompt": "同じ観測IPの行だけを探すには？",
+        "options": [
+          "grep 200 access.log",
+          "ls access.log",
+          "whoami",
+          "grep -F '203.0.113.25' access.log"
+        ],
+        "correct": 3,
+        "why": "grep -Fは文字列を正規表現でなくそのまま検索します。",
+        "next": "一致する行を確認した。",
+        "phase": 1,
+        "command": "grep -F '203.0.113.25' access.log",
+        "output": "10:01 203.0.113.25 GET /old 404\n10:03 203.0.113.25 GET /test 404\n10:04 203.0.113.25 GET /index 200"
+      },
+      {
+        "id": "web-02-04",
+        "stage": "404の意味",
+        "screen": "10:01 GET /old 404\n10:03 GET /test 404",
+        "prompt": "404から断定できないことは？",
+        "options": [
+          "要求者が攻撃者であること",
+          "404応答が記録されたこと",
+          "要求パスが記録されたこと",
+          "異なるパスへの要求があること"
+        ],
+        "correct": 0,
+        "why": "404は通常のリンク切れでも発生します。",
+        "next": "他の応答コードも調べる。",
+        "phase": 2
+      },
+      {
+        "id": "web-02-05",
+        "stage": "200を評価",
+        "screen": "10:04 203.0.113.25 GET /index 200",
+        "prompt": "200は何を示す？",
+        "options": [
+          "管理者権限を得た",
+          "HTTP要求が成功した",
+          "個人が特定できた",
+          "漏えいが確定した"
+        ],
+        "correct": 1,
+        "why": "200はHTTP要求の成功。攻撃成功の証拠とは限りません。",
+        "next": "作業申請を確認する。",
+        "phase": 2
+      },
+      {
+        "id": "web-02-06",
+        "stage": "変更作業の確認",
+        "screen": "作業申請：10:00–10:10 旧リンクの確認テスト\n対象：203.0.113.25",
+        "prompt": "次の判断は？",
+        "options": [
+          "すべての警報を無効化",
+          "攻撃確定",
+          "時間・対象・要求の内容が申請範囲と一致するか確認",
+          "記録を消す"
+        ],
+        "correct": 2,
+        "why": "承認済み作業の除外は範囲を限定します。",
+        "next": "対象外の要求を探す。",
+        "phase": 3
+      },
+      {
+        "id": "web-02-07",
+        "stage": "範囲の違い",
+        "screen": "10:05 198.51.100.20 GET /admin 403",
+        "prompt": "この行はどう扱う？",
+        "options": [
+          "承認済みと決める",
+          "403なので無条件に安全",
+          "氏名を特定する",
+          "別IPのため別途根拠を調査する"
+        ],
+        "correct": 3,
+        "why": "別IPは申請対象外です。403はサーバーが要求の実行を拒否したことを示します。",
+        "next": "認証ログと照合する。",
+        "phase": 3
+      },
+      {
+        "id": "web-02-08",
+        "stage": "ログの照合",
+        "screen": "access.log: 10:05 198.51.100.20 GET /admin 403\nauth.log: 対応する認証成功記録なし",
+        "prompt": "現段階で適切なのは？",
+        "options": [
+          "関連する記録を追加確認し、侵害未確定とする",
+          "攻撃成功を断定",
+          "ログがないので絶対安全",
+          "すべての利用者を停止"
+        ],
+        "correct": 0,
+        "why": "観測できなかったことと実際に起きなかったことは同じではありません。",
+        "next": "確認した事実を整理する。",
+        "phase": 3
+      },
+      {
+        "id": "web-02-09",
+        "stage": "検知条件",
+        "screen": "承認済み作業で404が増えた。対象外の要求も1件ある。",
+        "prompt": "誤警告を減らす方法は？",
+        "options": [
+          "404監視を全面停止",
+          "承認済み作業だけを条件付きで除外",
+          "全通信を遮断",
+          "全警報を攻撃確定とする"
+        ],
+        "correct": 1,
+        "why": "時間・対象などを限定した除外は監視能力を維持します。",
+        "next": "最後に引き継ぎを行う。",
+        "phase": 4
+      },
+      {
+        "id": "web-02-10",
+        "stage": "報告",
+        "screen": "作業対象IPは申請に一致。別IPの403は未調査。",
+        "prompt": "最も適切な報告は？",
+        "options": [
+          "全部解決",
+          "全件侵害確定",
+          "承認範囲と対象外を分け、後者を追加調査",
+          "IPから個人特定"
+        ],
+        "correct": 2,
+        "why": "正常の可能性が高い部分と未確認事項を分離します。",
+        "next": "自分の言葉で報告する。",
+        "phase": 5
+      }
+    ],
+    "report": {
+      "facts": "承認済み作業のIPで404増加を観測。別IPから/adminへの403も確認。",
+      "unknown": "別IPの要求目的、操作者、侵害の有無。",
+      "action": "申請と一致する範囲を確認し、対象外の要求を別件として関連ログと照合する。"
+    }
+  }
+]
