@@ -17,7 +17,7 @@ $('guide').ontoggle=()=>{if($('guide').open&&mode!=='practice')markHelp()};
 $('reason').oninput=()=>{const q=getQ();if(q&&db.history[q.id]){db.history[q.id].reason=$('reason').value;save()}};
 $('next').onclick=()=>{if(s.selected===null)return;s.i++;s.selected=null;s.usedHelp=false;render();save()};
 $('case').onchange=()=>{idx=Number($('case').value);load()};
-$('mode').onchange=()=>{const m=$('mode').value;if(m==='review'){reviewIds=due();s=fresh();mode='review';render();return}if(mode==='review'){load()}mode=m;s.mode=m;render();save()};
+$('mode').onchange=()=>{const m=$('mode').value;if(m==='review'){reviewIds=due();s=fresh();mode='review';render();return}if(mode==='review'){mode=m;s=db.sessions[current().id]||(db.sessions[current().id]=fresh())}mode=m;s.mode=m;render();save()};
 ['facts','unknown','action'].forEach(k=>$(k).oninput=()=>{s.report[k]=$(k).value;save()});
 $('finish').onclick=()=>{if(s.complete)return;if(['facts','unknown','action'].some(k=>!s.report[k]?.trim())){$('result').textContent='3項目すべてを入力してください。';return}s.complete=true;render();save()};
 $('reset').onclick=()=>{if(confirm('この事件の途中経過をリセットしますか？復習記録は残ります。')){db.sessions[current().id]=fresh();load()}};
